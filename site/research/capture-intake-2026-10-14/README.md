@@ -99,8 +99,17 @@ These were conditional capture requests. Neighbor photos alone do not establish 
 
 ## Reproduction and validation
 
-The committed canonical catalog and public artwork are sufficient to serve the website. For replay of the intake, preserve `baseline-catalog.json` and the frozen guide. `build-capture-reconciliation.mjs` needs the local private inspection inventory; do not re-run it against an already integrated baseline. `prepare-capture-artwork.py` uses Pillow and NumPy to prepare reviewed sources, `build-capture-spotify-decisions.mjs` combines the reviewed proposals and independent proof cache, and `apply-capture-intake.mjs` reconstructs canonical shards from the immutable baseline. Run both ordinary catalog/mask merge scripts afterward, followed by `npm run check`.
+For current edits use the [live catalog and masks](../../README.md#catalog-and-evidence) and run `npm run check`. The [archived shards](../2026-10-14-shards/) preserve the six final inputs from October 14, including the middle tracing method and position corrections.
 
-`apply-capture-masks.mjs` is the one-time geometry import; the exact original and new outlines are archived separately. Do not repeat it over current masks. The source mask shards are the editable inputs for later tracing.
+For historical work use a disposable export of the matching revision. From a repository with the original Git history, this retrieves the last layout with the old merge commands and integrated data.
+
+```sh
+scratch=$(mktemp -d)
+git archive fe0e75915829d8aeffb423dfe23752ebca5c3473 site | tar -x -C "$scratch"
+```
+
+The integrated export is suitable for inspecting the former scripts and running the ordinary catalog and mask merges there. For the one-time geometry import, recover the pre-intake middle and right mask shards from `7c52072^` in scratch first. Preserve the frozen guide, immutable `baseline-catalog.json` and archived before/after corrections. The listening audit precedes intake and needs its own pre-audit inputs from `077c9b2^`. Never run historical writers over current work.
+
+The old reconciliation writer needs the private inspection inventory. The artwork preparation script uses Pillow and NumPy. The decision writer combines the reviewed proposals and independent proof cache. The old intake application reconstructs shards from the immutable baseline and overwrites audits and the receipt. Historical exports do not contain private originals. Keep those outside the site.
 
 Research contains rejected candidates and source responses for audit, excluded from Vercel uploads. The public site includes only selected display assets. Peer reviews are stored alongside the receipt; browser QA records the application checks.

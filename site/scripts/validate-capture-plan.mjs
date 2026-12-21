@@ -1,4 +1,4 @@
-import {readFile,access} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const read=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
@@ -36,5 +36,12 @@ for(const [i,pair] of plan.pairs.entries()){
   }
   assert.equal(plan.shots[i*2].face,'front');assert.equal(plan.shots[i*2+1].face,'back');assert.equal(plan.shots[i*2].recordId,pair.recordId);assert.equal(plan.shots[i*2+1].recordId,pair.recordId);
 }
-for(const box of plan.boxes){await access(new URL(`../dist/${box.photo}`,import.meta.url));const pairs=plan.pairs.filter(p=>p.box===box.id);assert.equal(box.pairCount,pairs.length);for(let i=1;i<pairs.length;i++)assert(pairs[i].position>pairs[i-1].position,`Capture order ${box.id}`);}
+for(const box of plan.boxes){
+  const image=await readFile(new URL(`../dist/${box.photo}`,import.meta.url));
+  const digest=createHash('sha256').update(image).digest('hex');
+  assert.equal(digest,box.photoSha256,`Issued photograph changed for ${box.id}`);
+  const pairs=plan.pairs.filter(p=>p.box===box.id);
+  assert.equal(box.pairCount,pairs.length);
+  for(let i=1;i<pairs.length;i++)assert(pairs[i].position>pairs[i-1].position,`Capture order ${box.id}`);
+}
 console.log(`Validated capture sequence ${plan.version}, paired faces, stable IDs, source masks, and original box order.`);
