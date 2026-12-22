@@ -40,6 +40,15 @@ Keep selection in browsing, projection in the camera, and playback in the turnta
 
 Edit [public/catalog.json](public/catalog.json) by stable ID and run `npm run check`. For a tracing change edit [public/spine-masks.json](public/spine-masks.json) under the same ID. A combined edit uses the same command. Every build, including a hosted build without research, uses those inputs directly.
 
+Before moving a polygon or its anchor, check which evidence protects that ID.
+
+- In the [reviewed corrections](research/capture-intake-2026-10-14/mask-corrections.json), check `records[].id`. If present, the live polygon and anchor must match `after.outline` and `after.anchor`. This includes later inserts such as `right-04b`.
+- Otherwise check `pairs[].outlines[].id` in the [frozen guide](research/capture-plans/7ac3efbb41aa.json). If present, the live polygon and anchor must match the frozen outline. A mention as a neighbor doesn’t count.
+
+The build can put a rejected edit in `dist/` before the local checks fail. For an accidental change, restore just the affected points and rerun `npm run check`. You can keep unrelated transcription edits.
+
+For a deliberate change to a protected outline, review the source photo and document the reason and geometry in a single correction per ID. Use the frozen geometry for a first correction. Preserve the original `before` value on later reviews, including `null` for inserts. Set the live outline’s `captureReview` to `research/capture-intake-2026-10-14/mask-corrections.json`. Keep the issued guide unchanged.
+
 `scripts/archive.mjs` supplies both the build and the intentional guide generator. Numeric position within each box determines physical order. Every source position needs exactly one outline, even a folded edge. Keep the catalog note in `meta` and leave totals to the build. The generated catalog in `dist/` contains the counters. Use explicit relative paths for `cover`, `back` and `label`, or null for an absent selection. Existing path aliases must agree. Keep attribution and review evidence with the selection. The build requires selected paths to point to regular files. Check image content separately when choosing artwork.
 
 Everything in these two documents is public. Review new published fields in `archive.mjs` and keep internal annotation and rejected evidence under `research/`. The reader limits field names at the document, row, box and outline levels. Nested source and provenance text still requires editorial review.
