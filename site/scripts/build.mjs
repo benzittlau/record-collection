@@ -1,3 +1,4 @@
+import { readArchive } from "./archive.mjs";
 import { createHash } from "node:crypto";
 import {
   cp,
@@ -43,7 +44,33 @@ export async function buildSite({
       throw new Error(`Source and public files overlap: ${file}`);
   }
 
-  const prepared = new Map();
+  // Hash the same staged public files that will be served. No writes to inputs.
+  await mkdir(dirname(outputPath), { recursive: true });
+  const staging = await mkdtemp(`${outputPath}.build-`);
+  try {
+    await cp(publicDirectory, staging, { recursive: true });
+    const staged = pathToFileURL(staging + "/");
+    const prepared = await prepareSources(sources, sourceDirectory, staged);
+    for (const [file, bytes] of prepared) {
+      const target = resolve(staging, file);
+      await rm(target, { force: true });
+      await writeFile(target, bytes, { flag: "wx" });
+    }
+    await rm(outputDirectory, { recursive: true, force: true });
+    await rename(staging, outputPath);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
+async function prepareSources(sources, sourceDirectory, staged) {
+  const { catalog, masks } = await readArchive(staged);
+  const encode = (document) =>
+    Buffer.from(JSON.stringify(document, null, 2) + "\n");
+  const prepared = new Map([
+    ["catalog.json", encode(catalog)],
+    ["spine-masks.json", encode(masks)],
+  ]);
   const visiting = new Set();
   async function prepare(file) {
     if (prepared.has(file)) return prepared.get(file);
@@ -53,7 +80,7 @@ export async function buildSite({
       );
     visiting.add(file);
     let bytes = await readFile(
-      new URL(file, sources.includes(file) ? sourceDirectory : publicDirectory),
+      new URL(file, sources.includes(file) ? sourceDirectory : staged),
     );
     if (/\.(js|html)$/.test(file)) {
       let source = bytes.toString();
@@ -74,19 +101,7 @@ export async function buildSite({
   }
   for (const file of sources) await prepare(file);
 
-  // Only generated output is replaced. Validate the full graph first, then
-  // stage beside the output so a missing dependency cannot damage a good build.
-  await mkdir(dirname(outputPath), { recursive: true });
-  const staging = await mkdtemp(`${outputPath}.build-`);
-  try {
-    await cp(publicDirectory, staging, { recursive: true });
-    for (const [file, bytes] of prepared)
-      await writeFile(resolve(staging, file), bytes);
-    await rm(outputDirectory, { recursive: true, force: true });
-    await rename(staging, outputPath);
-  } finally {
-    await rm(staging, { recursive: true, force: true });
-  }
+  return prepared;
 }
 
 if (

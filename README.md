@@ -69,7 +69,7 @@ Each box has an original **4032 × 3024** source photograph. Four measured corne
 
 [photo-projection.js](site/src/photo-projection.js) solves that mapping and converts it to a CSS `matrix3d`. As the camera approaches a box, the full-resolution photo blends into its matching position. The overview, focused photo, and interactive spine layer all move with the same camera transform, keeping the transition aligned.
 
-Calibration lives in [photo-calibration.json](site/research/photo-calibration.json), with browser-ready coordinates in [box-photos.json](site/src/box-photos.json). A small corner of the lower-middle box falls outside its source photograph; the overview remains underneath that gap.
+Calibration lives in [photo-calibration.json](site/research/photo-calibration.json), with browser-ready coordinates in [box-photos.json](site/public/box-photos.json). A small corner of the lower-middle box falls outside its source photograph; the overview remains underneath that gap.
 
 ### Masks that follow the records
 
@@ -111,7 +111,7 @@ npm run check
 
 These cover syntax, catalogue consistency, photo projection, spine geometry, source checksums, cache keys, the saved capture sequence, and Spotify configuration and link evidence.
 
-Edit browser code, HTML, and CSS under `site/src/`; archive data and assets live under `site/public/`. Run `npm run build` after edits to copy them into the ignored `site/dist/` output and fingerprint resource URLs. The build never rewrites source or regenerates archive data. `npm run check` builds before validating.
+Edit browser code, HTML, and CSS under `site/src/`; archive data and assets live under `site/public/`. Run `npm run build` after edits to copy them into the ignored `site/dist/` output and fingerprint resource URLs. The build computes counts and puts the catalogue and outlines in physical order in the output. It leaves the inputs alone. `npm run check` builds before validating.
 
 ## Working on the archive
 
@@ -119,21 +119,13 @@ Edit browser code, HTML, and CSS under `site/src/`; archive data and assets live
 | --- | --- |
 | [site/src/](site/src/) | Readable browser modules, HTML pages, and styles. |
 | [site/public/](site/public/) | Catalog, photographs, artwork, masks, calibration, and saved capture guide. |
-| [site/research/](site/research/) | Editable catalogue, traced spine masks, calibration, sources, and research reviews. |
-| [site/scripts/](site/scripts/) | Catalogue merges, photo preparation, capture matching, and validation tools. |
+| [site/research/](site/research/) | Historical inputs, calibration measurements, sources and research reviews. |
+| [site/scripts/](site/scripts/) | Archive preparation, site build, capture matching and validation tools. |
 | [reference/](reference/) and the root `IMG_3568.HEIC`–`IMG_3573.HEIC` files | Original photographic references, with location and capture metadata removed. |
 | [visuals/](visuals/) | Room renderings, generation prompts, and earlier visual reviews. |
 | [docs/screenshots/](docs/screenshots/) | Screenshots in this README, captured in Codex’s built-in browser. |
 
-Regenerate whichever data you edited from the repository root; each command also rebuilds the static output:
-
-```sh
-node site/scripts/merge-catalog.mjs
-node site/scripts/merge-spine-masks.mjs
-npm run check
-```
-
-The mask merge is needed when tracing, physical order or IDs change. Ordinary catalogue metadata edits only need the catalogue merge and checks.
+Edit [the catalogue](site/public/catalog.json) for a transcription or [the spine masks](site/public/spine-masks.json) for a tracing correction. Find the same stable ID in each. Run `npm run check` once to build and verify the result. The build matches outlines by ID and calculates the totals. The original research files are preserved as historical evidence.
 
 Keep item IDs and the completed photo guide’s frozen sequence stable. See [the maintainer documentation](site/README.md) for the full editing workflow, capture reconciliation, source limitations, and deployment commands.
 

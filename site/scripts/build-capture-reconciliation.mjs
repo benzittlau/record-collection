@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
 const read=async name=>JSON.parse(await readFile(new URL(name,import.meta.url),'utf8'));
 const directory=new URL('../research/capture-intake-2026-10-14/',import.meta.url);
-await mkdir(directory,{recursive:true});
-const baselineURL=new URL('baseline-catalog.json',directory);
-try{await access(baselineURL);}catch(error){if(error.code!=='ENOENT')throw error;await writeFile(baselineURL,await readFile(new URL('../public/catalog.json',import.meta.url)));}
-const baseline=JSON.parse(await readFile(baselineURL,'utf8'));
+// A missing historical baseline must never be initialized from the live collection.
+const baselineBytes=await readFile(new URL('baseline-catalog.json',directory));
+const baseline=JSON.parse(baselineBytes);
 const inventory=await read('../../tmp/capture-intake-2026-10-14/inventory.json');
 const inventoryByName=new Map(inventory.files.map(row=>[row.filename,row]));
 const current=new Map(baseline.records.map(row=>[row.id,row]));
@@ -55,7 +54,7 @@ const insertions=[...middle.insertions.map(row=>({id:row.id,box:'lower-middle',a
   {id:'right-04b',box:'right',afterId:'right-04',beforeId:'right-05',position:4.5,positionLabel:'4b'}];
 const originalFiles=inventory.files.map(({filename,sha256,bytes,originalWidth,originalHeight,originalOrientation})=>({filename,sha256,bytes,originalWidth,originalHeight,originalOrientation}));
 const result={version:1,status:'reviewed-identification; artwork-selection-in-progress',batch:'2026-10-14',guideVersion:'7ac3efbb41aa',
-  baselineSha256:createHash('sha256').update(await readFile(baselineURL)).digest('hex'),
+  baselineSha256:createHash('sha256').update(baselineBytes).digest('hex'),
   originalFileCount:originalFiles.length,physicalPairs:pairs.length,missingCameraNumbers:[3626,3627],
   imagePolicy:'Prefer clean documented scans. Family captures establish identities and editions and provide fallbacks where suitable scans are unavailable. Original files are retained outside the website.',
   originalFiles,pairs,merges,heldMerges,insertions,

@@ -13,11 +13,11 @@ Edit `src/`, then run `npm run build` to refresh the served files. `npm run chec
 ## Source and output
 
 - `src/` contains browser JavaScript, HTML, and CSS. Local resource references are ordinary filenames without generated cache hashes.
-- `public/` contains the archive data, artwork, photographs, calibration, masks, and frozen capture guide. These are inputs, copied without changing their bytes.
+- `public/` contains the editable catalog and spine masks. The build prepares these two JSON documents in staging. Other archive inputs, including artwork, photographs, calibration and the frozen capture guide, keep their original bytes.
 - `dist/` is ignored, generated output. Do not edit or commit it.
-- `scripts/build.mjs` copies the public inputs and fingerprints each page/module after its dependencies. It discovers references from the source, so adding an import needs no separate manifest edit. Browser resource names are deliberately flat, literal filenames; there is no bundler or package graph.
+- `scripts/build.mjs` fingerprints each page and module after preparing its dependencies. Browser resource names are flat, literal filenames. Adding an import requires no manifest edit.
 
-The build validates missing dependencies, cycles, and source/public filename collisions before replacing output. Identical inputs produce identical files; removed source files disappear from the next build. Archive generators write `public/` and then build. Historical research records keep their original paths as provenance; they are not regenerated during a build.
+The build rejects missing dependencies, cycles, overlapping filenames and invalid archive inputs before replacing output. Identical inputs produce identical files. Build from a stable tree and wait for a build to finish before starting another. After an interrupted build, rerun the same command. Independent research checks run after the build. A preview on disk alone does not establish that those checks passed.
 
 ## Module ownership
 
@@ -38,7 +38,20 @@ Keep selection in browsing, projection in the camera, and playback in the turnta
 
 ## Catalog and evidence
 
-The editable catalog lives in `research/left.json`, `research/middle.json`, and `research/right.json`. Each item retains its box, visible position, read spine text, confidence, and source links. Use `node scripts/merge-catalog.mjs` after editing those files to regenerate `public/catalog.json` and build the output, then run `npm run check`. If an edit changes the catalog's physical order or IDs, update the tracing data and merge the masks too.
+Edit [public/catalog.json](public/catalog.json) by stable ID and run `npm run check`. For a tracing change edit [public/spine-masks.json](public/spine-masks.json) under the same ID. A combined edit uses the same command. Every build, including a hosted build without research, uses those inputs directly.
+
+Before moving a polygon or its anchor, check which evidence protects that ID.
+
+- In the [reviewed corrections](research/capture-intake-2026-10-14/mask-corrections.json), check `records[].id`. If present, the live polygon and anchor must match `after.outline` and `after.anchor`. This includes later inserts such as `right-04b`.
+- Otherwise check `pairs[].outlines[].id` in the [frozen guide](research/capture-plans/7ac3efbb41aa.json). If present, the live polygon and anchor must match the frozen outline. A mention as a neighbor doesn’t count.
+
+The build can put a rejected edit in `dist/` before the local checks fail. For an accidental change, restore just the affected points and rerun `npm run check`. You can keep unrelated transcription edits.
+
+For a deliberate change to a protected outline, review the source photo and document the reason and geometry in a single correction per ID. Use the frozen geometry for a first correction. Preserve the original `before` value on later reviews, including `null` for inserts. Set the live outline’s `captureReview` to `research/capture-intake-2026-10-14/mask-corrections.json`. Keep the issued guide unchanged.
+
+`scripts/archive.mjs` supplies both the build and the intentional guide generator. Numeric position within each box determines physical order. Every source position needs exactly one outline, even a folded edge. Keep the catalog note in `meta` and leave totals to the build. The generated catalog in `dist/` contains the counters. Use explicit relative paths for `cover`, `back` and `label`, or null for an absent selection. Existing path aliases must agree. Keep attribution and review evidence with the selection. The build requires selected paths to point to regular files. Check image content separately when choosing artwork.
+
+Everything in these two documents is public. Review new published fields in `archive.mjs` and keep internal annotation and rejected evidence under `research/`. The reader limits field names at the document, row, box and outline levels. Nested source and provenance text still requires editorial review.
 
 The catalog retains 320 stable source positions, including two documented folded-edge aliases, representing 318 physical items. After the October 14 front/back capture intake, 311 identities are confirmed and seven thin or conditional edges remain unresolved. One item is Roger Dean’s Views art book. The archive has 311 fronts, 311 outer backs (LP sleeves and the book), 123 sourced LP labels, and 283 verified Spotify album links.
 
@@ -48,7 +61,7 @@ The source photographs are in `public/assets/IMG_3569.jpg` through `IMG_3573.jpg
 
 Spine outlines in `public/spine-masks.json` use the displayed source-photo coordinates and the same homography as the photographic texture. Multiple vertices follow leaning or bent sleeves; measured widths preserve broad box sets, narrow records, divider gaps, and empty space at the edges. The numbered marker follows the photographed sleeve's lower edge. Masks are clipped to the actual image bounds, including the missing lower-middle corner.
 
-Edit the tracing data in `research/spine-masks-left.json`, `spine-masks-middle.json`, and `spine-masks-right.json`, then run `node scripts/merge-spine-masks.mjs`. The merge retains catalog order, records a checksum of each source photo, and calls resource preparation. Geometry validation checks coverage, projection, clipping, and the Rampal/Laskine sleeve that previously highlighted the empty right frame. Several worn or uncertain boundaries remain interpolated between readable anchors; more precise outlines do not change the catalog's identification confidence.
+Check changed outlines against the source image. The build checks each calibrated photo path, dimensions and checksum against the trace and issued guide for that box. It cannot determine that a polygon depicts the intended record. Restore an accidentally replaced photo. An intentional replacement requires a separate calibration and tracing review and a plan to retain the issued guide’s original photo. Ordinary edits never sign a replacement.
 
 `capture.js` owns the saved photo sequence, navigation, focus, and progress. `capture-map.js` renders detail, whole-photo, and interactive section maps; crop geometry, clipped outlines, and label placement stay behind `renderCaptureMap(pairs, box, mode)`.
 
@@ -62,11 +75,13 @@ The frozen sequence is `research/capture-plans/7ac3efbb41aa.json`; retain it whe
 
 `research/capture-intake-2026-10-14/README.md` records the completed intake. Its reconciliation maps all 90 original files to 45 physical items, retaining the frozen guide and original IDs. Julian Bream and Herbie Mann are inserted as `lower-middle-04b` and `right-04b`; two confirmed folds resolve to their parent albums, including for old direct links. Raw phone originals stay in the ignored repository-root `captures/` directory, outside the site. Published fallbacks omit capture metadata.
 
-For new photos, match the saved front/back sequence to the stable item IDs, then update the appropriate research row while retaining its box/position until physical evidence justifies a correction. Add artwork under `public/assets/covers/`. Set Spotify IDs only after verifying both artist and album on the actual Spotify album page, and include that page in `sources`. Otherwise retain the clearly labeled search fallback.
+For new photos, match the saved front/back sequence to the stable item IDs, then update the corresponding public catalog row and supporting evidence while retaining its box/position until physical evidence justifies a correction. Add artwork under `public/assets/covers/`. Set Spotify IDs only after verifying both artist and album on the actual Spotify album page, and include that page in `sources`. Otherwise retain the clearly labeled search fallback.
 
 The original Spotify matching audit accounts for all 188 confirmed music slots that originally lacked album IDs. `research/spotify-link-audit-summary.json` and the three shard audits preserve that historical research. The capture intake adds 22 independently verified links in `research/capture-intake-2026-10-14/spotify-decisions.json`, retaining every earlier verified link. `research/spotify-link-verification/` contains primary album metadata with track-level credits. Remasters and expanded reissues may be linked when the original album programme is verified, with differences stated in sleeve details. Classical matches require the original performers and recording; partial anthologies and uncertain alternate takes retain search.
 
-For ordinary catalog edits, run `node scripts/merge-catalog.mjs`, then `npm run check`. The historical `merge-spotify-links.mjs` rebuilds the pre-capture listening audit; use the capture intake’s application script afterward if replaying that research. The intake README documents its separate reconstruction inputs. Checks validate listening provenance alongside the catalog, frozen photo sequence and import receipt. A verified ID establishes album identity; Spotify controls regional availability and account playback. Specific observed restrictions appear beside the listen button.
+The [October inputs](research/2026-10-14-shards/) are exact historical copies. Checks reject changes there and revived shard files at their old locations. Historical scripts and reviews refer to files as they were at the time. For reconstruction, follow the [intake notes](research/capture-intake-2026-10-14/README.md#reproduction-and-validation) in a disposable historical export. Replaying those writers can overwrite subsequent work.
+
+Checks validate listening provenance alongside the catalog, frozen guide and import receipt. A verified ID establishes album identity. Spotify controls regional availability and playback. Observed restrictions appear beside the listen button.
 
 ## Playback and hosting
 

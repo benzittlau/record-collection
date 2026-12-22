@@ -1,19 +1,14 @@
+import { readArchive } from "./archive.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { buildSite } from "./build.mjs";
 
 const read = async (path) =>
   JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
-const catalog = await read("../public/catalog.json");
-const masks = await read("../public/spine-masks.json");
-const photos = await read("../public/box-photos.json");
-const order = [
-  "upper-left",
-  "lower-left",
-  "upper-middle",
-  "lower-middle",
-  "right",
-];
+const { catalog, masks, photos } = await readArchive(
+  new URL("../public/", import.meta.url),
+);
+const order = [...new Set(catalog.records.map((row) => row.box))];
 const names = [
   "Upper left",
   "Lower left",
